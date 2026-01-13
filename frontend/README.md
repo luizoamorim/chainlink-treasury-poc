@@ -1,55 +1,84 @@
-# Chainlink Treasury DApp 🏦
+# Treasury Dashboard (Next.js) 💻
 
-> A modern DeFi interface built with **Next.js**, **RainbowKit**, and **Wagmi** to interact with the SimpleLending protocol.
+> A modern DeFi interface built with **Next.js**, **RainbowKit**, and **Wagmi** that serves as the "Cockpit" for Treasury Managers.
 
-This frontend allows users to deposit ETH collateral and borrow USDC against it. It features real-time solvency checks, dynamic "Borrow Power" calculation, and instant feedback loops that trigger the off-chain **Go Sentinel** service.
+![Stack](https://img.shields.io/badge/Stack-Next.js%20%7C%20Wagmi%20%7C%20RainbowKit-black)
+![Type](https://img.shields.io/badge/Type-Frontend-blue)
+![Integration](https://img.shields.io/badge/Integration-Foundry%20Localnet-orange)
+
+## 📖 Overview
+
+This frontend provides a real-time visualization of the **[EVM Yield Engine](../evm-contracts/README.md)**. It allows treasury operators to deposit Collateral (ETH) and borrow liquidity (USDC) while monitoring their Health Factor in real-time.
+
+It is designed to demonstrate the "Cause" part of the "Cause & Effect" system:
+* **Cause:** User borrows funds here.
+* **Effect:** The [Sentinel Service](../sentinel-service/README.md) detects the solvency change and emits alerts.
+
+## 🏗️ Architecture
+
+```mermaid
+graph LR
+    User((👤 Manager))
+    
+    subgraph "Frontend Layer"
+        UI[💻 Dashboard UI]
+        Hooks[🪝 Wagmi Hooks]
+    end
+    
+    subgraph "Blockchain Layer (Localhost)"
+        Node[⛓️ Anvil Node]
+        Contract[📜 SimpleLending.sol]
+    end
+    
+    subgraph "Off-Chain Layer"
+        Sentinel[🐹 Go Sentinel]
+    end
+
+    User -- "Click Borrow" --> UI
+    UI -- "Sign Tx" --> Hooks
+    Hooks -- "JSON-RPC" --> Node
+    Node -- "Execute" --> Contract
+    Contract -- "Emit Event" --> Node
+    Node -.-> Sentinel
+```
 
 ## ⚡ Features
 
-* **Real-Time Data:** Fetches on-chain data (Collateral, Debt, LTV) using `wagmi` hooks.
-* **Smart Validation:** Prevents users from borrowing more than the protocol's max LTV (80%), avoiding revert errors.
-* **Wallet Management:** Seamless connection via **RainbowKit** (Metamask, Ledger, etc.).
-* **Responsive UI:** Built with **TailwindCSS** for a dark-mode, professional DeFi aesthetic.
-* **Local Dev Ready:** Pre-configured to work with Foundry/Anvil local chains.
-
-## 🛠️ Tech Stack
-
-* **Framework:** [Next.js 14](https://nextjs.org/) (App Router)
-* **Web3 Hooks:** [Wagmi v2](https://wagmi.sh/)
-* **Wallet UI:** [RainbowKit](https://www.rainbowkit.com/)
-* **Blockchain Lib:** [Viem](https://viem.sh/)
-* **Styling:** [TailwindCSS](https://tailwindcss.com/)
+* **Real-Time Solvency Check:** Prevents users from submitting transactions if the resulting LTV (Loan-To-Value) exceeds 80%, saving gas on failed reverts.
+* **Dynamic Borrow Power:** Automatically calculates how much USDC can be borrowed based on the real-time Chainlink ETH Price Feed.
+* **Wallet Integration:** Seamless connection via **RainbowKit** (supports MetaMask, Ledger, etc.).
 
 ## 🚀 Getting Started
 
-### Prerequisites
+Since this is part of a monorepo, ensure you are in the `frontend` directory.
 
-* Node.js 18+
-* Anvil (Foundry) running locally with the contracts deployed.
-* Metamask (or any Web3 wallet) configured for Localhost.
+### 1. Prerequisites
+* **Node.js 18+**
+* **Anvil Running:** You must have the local blockchain running from the `evm-contracts` step.
+* **MetaMask:** Configured for Localhost 8545 (`Chain ID: 31337`).
 
-### Installation
+### 2. Installation
 
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
+Install the dependencies:
 
-2. Install dependencies:
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
+```bash
+cd frontend
+npm install
+# or
+yarn install
+```
 
-3. **Configuration:**
-   Ensure the `src/abi.ts` file contains the correct **Contract Address** from your latest Anvil deploy.
-   ```typescript
-   // src/abi.ts
-   export const CONTRACT_ADDRESS = "0x..."; // <--- Update this if you redeploy!
-   ```
+### 3. Configuration (Critical Step) ⚠️
 
-### Running the App
+You need to point the frontend to your specific local deployment.
+Open `src/abi.ts` and update the `CONTRACT_ADDRESS` with the one you received from the `forge create` command in the `evm-contracts` step.
+
+```typescript
+// src/abi.ts
+export const CONTRACT_ADDRESS = "0x..."; // <--- PASTE YOUR DEPLOYED ADDRESS HERE
+```
+
+### 4. Running the App
 
 Start the development server:
 
@@ -57,26 +86,25 @@ Start the development server:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## 🧪 How to Test
+## 🧪 How to Demo (Interview Flow)
 
-1. **Connect Wallet:** Use the button in the top right (Connect to Anvil/Localhost).
-2. **Deposit ETH:** Enter an amount (e.g., `2 ETH`) and confirm.
-   * *Observation:* Watch your "Borrow Power" increase in the dashboard.
-3. **Borrow USDC:** Enter an amount within your limit (e.g., `500 USDC`).
-   * *Trigger:* This action emits a `Borrow` event on-chain.
-   * *Sentinel:* Switch to your **Go Terminal** to see the risk alert trigger instantly!
+1.  **Setup:** Ensure `Anvil` is running in Terminal A and `Go Sentinel` is running in Terminal B.
+2.  **Connect:** Click "Connect Wallet" (top right) and select a funded Anvil account.
+3.  **Deposit:** Enter `10 ETH` and confirm. Watch your "Borrow Power" skyrocket.
+4.  **Trigger the Sentinel:**
+    * Borrow a safe amount (e.g., `500 USDC`).
+    * **Look at Terminal B (Go Sentinel):** You should see a "✅ Solvency Check Passed" log instantly.
+    * *Optional:* Try to borrow max amount to see the UI validation block you.
 
 ## 🔧 Troubleshooting
 
 * **"Internal JSON-RPC error" / Nonce Mismatch:**
-  If you restarted Anvil, reset your Metamask account:
-  *Settings -> Advanced -> Clear activity and nonce data.*
-
+    * This happens when you restart Anvil (resetting the chain) but MetaMask still remembers the old transaction count.
+    * *Fix:* Open MetaMask -> Settings -> Advanced -> **Clear activity and nonce data**.
 * **"Chain ID Invalid":**
-  Ensure Anvil is running with `--chain-id 31337` and Metamask is set to Network ID `31337`.
+    * Ensure your MetaMask Localhost network is set to Chain ID `31337` (Foundry default).
 
 ---
-
-*Part of the Chainlink Technical POC.*
+*Part of the Chainlink Treasury Showcase.*
