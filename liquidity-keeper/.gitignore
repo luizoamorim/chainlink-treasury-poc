@@ -1,0 +1,19 @@
+# Dependências (Geralmente pesado, nunca suba isso)
+node_modules/
+
+# Variáveis de Ambiente (SEGURANÇA CRÍTICA - Chaves privadas)
+.env
+
+# Arquivos de Build (caso compile o TypeScript)
+dist/
+build/
+
+# Logs de erro
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+ts-node-dev-error.log
+
+# Arquivos de sistema (Mac/Windows)
+.DS_Store
+Thumbs.db

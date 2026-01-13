@@ -1,0 +1,18 @@
+# Binaries
+main
+sentinel
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test artifacts
+*.test
+*.out
+
+# Secrets (CRITICAL)
+.env
+
+# System
+.DS_Store
