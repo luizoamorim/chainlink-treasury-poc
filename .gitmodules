@@ -1,0 +1,6 @@
+[submodule "evm-contracts/lib/chainlink-local"]
+	path = evm-contracts/lib/chainlink-local
+	url = https://github.com/smartcontractkit/chainlink-local
+[submodule "evm-contracts/lib/ccip"]
+	path = evm-contracts/lib/ccip
+	url = https://github.com/smartcontractkit/ccip
